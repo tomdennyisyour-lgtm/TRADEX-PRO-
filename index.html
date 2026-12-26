@@ -1,0 +1,299 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TradeX Pro - Fixed Working Build</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            kiteBlue: '#387ed1',
+            kiteRed: '#df514c',
+            kiteGreen: '#4caf50',
+            kiteLoss: '#eb5b3c',
+            darkBg: '#131722',
+            darkCard: '#1e222d',
+            darkBorder: '#2a2e39'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0b0e14;
+      color: #d1d4dc;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      overflow-x: hidden;
+    }
+    .app-shell {
+      background-color: #131722;
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+    }
+    .card-surface { background-color: #1e222d; border-color: #2a2e39; }
+    .border-theme { border-color: #2a2e39; }
+    .text-muted { color: #787b86; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes flashGreen { 0% { background-color: rgba(76, 175, 80, 0.22); } 100% { background-color: transparent; } }
+    @keyframes flashRed { 0% { background-color: rgba(235, 91, 60, 0.22); } 100% { background-color: transparent; } }
+    .flash-up { animation: flashGreen 0.45s ease-out; }
+    .flash-down { animation: flashRed 0.45s ease-out; }
+    .toggle-checkbox:checked { right: 0; border-color: #387ed1; }
+    .toggle-checkbox:checked + .toggle-label { background-color: #387ed1; }
+  </style>
+</head>
+<body class="antialiased select-none">
+
+  <!-- MAIN MOBILE APP SHELL -->
+  <div class="app-shell pb-16">
+
+    <!-- STICKY HEADER & STATUS BAR -->
+    <header class="sticky top-0 z-30 card-surface border-b border-theme px-3 py-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-kiteBlue flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-sm">TX</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-sm font-bold tracking-tight text-white leading-none truncate">TradeX Pro</h1>
+              <button id="headerModePill" onclick="openLiveLoginModal()"
+                class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0 active:scale-95 transition">
+                DEMO MODE
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="liveDot" class="w-1.5 h-1.5 rounded-full bg-kiteGreen animate-pulse"></span>
+              <span id="liveStatusText" class="text-[10px] text-muted">Live Ticks ON</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openOptionChainModal()" class="px-2 py-1.5 rounded-lg border border-theme bg-darkBg text-[11px] font-semibold text-kiteBlue active:scale-95 transition">⛓ Chain</button>
+          <button onclick="openCalcModal()" class="px-2 py-1.5 rounded-lg border border-theme bg-darkBg text-[11px] font-semibold text-amber-400 active:scale-95 transition">🧮 Calc</button>
+          <button id="toggleFeedBtn" onclick="toggleFeed()" class="px-2 py-1.5 rounded-lg border border-theme bg-darkBg text-[11px] font-semibold text-white active:scale-95 transition">
+            <span id="feedBtnIcon">⏸</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mini Index Ticker Bar -->
+      <div class="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-theme text-xs">
+        <div onclick="openChartForSymbol('NIFTY 50')" class="flex items-center justify-between px-2 py-1 rounded-lg bg-darkBg/80 cursor-pointer active:scale-95 transition">
+          <span class="font-semibold text-[11px] text-white">NIFTY 50</span>
+          <div class="text-right">
+            <span id="ticker-nifty-ltp" class="font-semibold text-white">24520.00</span>
+            <span id="ticker-nifty-chg" class="text-[10px] ml-1 text-kiteGreen">+0.00%</span>
+          </div>
+        </div>
+        <div onclick="openChartForSymbol('BANK NIFTY')" class="flex items-center justify-between px-2 py-1 rounded-lg bg-darkBg/80 cursor-pointer active:scale-95 transition">
+          <span class="font-semibold text-[11px] text-white">BANK NIFTY</span>
+          <div class="text-right">
+            <span id="ticker-bnifty-ltp" class="font-semibold text-white">52180.00</span>
+            <span id="ticker-bnifty-chg" class="text-[10px] ml-1 text-kiteGreen">+0.00%</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] w-[90%] max-w-[440px] pointer-events-none opacity-0 transition-opacity duration-200">
+      <div id="toastInner" class="px-3.5 py-2.5 rounded-xl shadow-xl text-xs font-medium text-white flex items-center justify-between bg-kiteBlue">
+        <span id="toastMessage">Done</span>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT TABS -->
+    <main class="flex-1 flex flex-col">
+
+      <!-- TAB 1: WATCHLIST -->
+      <section id="tab-watchlist" class="tab-section flex-1">
+        <div class="flex border-b border-theme card-surface sticky top-0 z-10 text-xs font-medium">
+          <button onclick="switchWatchlist('EQ')" id="wl-btn-EQ" class="wl-tab flex-1 py-2.5 border-b-2 border-kiteBlue text-kiteBlue">EQ</button>
+          <button onclick="switchWatchlist('FNO')" id="wl-btn-FNO" class="wl-tab flex-1 py-2.5 border-b-2 border-transparent text-muted">Indices / F&O</button>
+          <button onclick="switchWatchlist('MCX')" id="wl-btn-MCX" class="wl-tab flex-1 py-2.5 border-b-2 border-transparent text-muted">MCX</button>
+        </div>
+
+        <div class="p-3 flex items-center gap-2">
+          <div class="relative flex-1">
+            <input id="wlSearchInput" type="text" oninput="renderWatchlist()" placeholder="Search stocks, indices, MCX..."
+              class="w-full card-surface border border-theme rounded-xl pl-8 pr-3 py-2 text-xs text-white focus:outline-none focus:border-kiteBlue" />
+            <svg class="w-4 h-4 text-muted absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z"/>
+            </svg>
+          </div>
+          <button onclick="openAddStockModal()" class="px-3 py-2 rounded-xl bg-kiteBlue text-white text-xs font-semibold whitespace-nowrap active:scale-95 transition">
+            + Add Stock
+          </button>
+        </div>
+
+        <div id="watchlistContainer" class="divide-y divide-darkBorder card-surface border-y border-theme"></div>
+      </section>
+
+      <!-- TAB 2: ORDERS -->
+      <section id="tab-orders" class="tab-section hidden flex-1">
+        <div class="flex border-b border-theme card-surface text-xs font-medium">
+          <button onclick="switchOrderSubTab('open')" id="ord-btn-open" class="ord-tab flex-1 py-2.5 border-b-2 border-kiteBlue text-kiteBlue">
+            Pending / GTT (<span id="openOrderCount">0</span>)
+          </button>
+          <button onclick="switchOrderSubTab('executed')" id="ord-btn-executed" class="ord-tab flex-1 py-2.5 border-b-2 border-transparent text-muted">
+            Executed (<span id="execOrderCount">0</span>)
+          </button>
+        </div>
+        <div id="ordersContainer" class="p-3 space-y-2.5"></div>
+      </section>
+
+      <!-- TAB 3: PORTFOLIO -->
+      <section id="tab-portfolio" class="tab-section hidden flex-1">
+        <div class="flex border-b border-theme card-surface text-xs font-medium">
+          <button onclick="switchPortfolioSubTab('holdings')" id="port-btn-holdings" class="port-tab flex-1 py-2.5 border-b-2 border-kiteBlue text-kiteBlue">Holdings</button>
+          <button onclick="switchPortfolioSubTab('positions')" id="port-btn-positions" class="port-tab flex-1 py-2.5 border-b-2 border-transparent text-muted">Positions</button>
+        </div>
+
+        <div class="p-3">
+          <div class="card-surface border border-theme rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between text-xs text-muted mb-1">
+              <span>Total Unrealised P&L</span>
+              <span id="port-realised-badge" class="text-[11px]">Realised: ₹0.00</span>
+            </div>
+            <div class="flex items-baseline justify-between mb-3">
+              <div id="port-total-pnl" class="text-2xl font-bold text-kiteGreen">+₹12,500.00</div>
+              <div id="port-total-pnl-pct" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-kiteGreen/15 text-kiteGreen">+0.57%</div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-theme text-xs">
+              <div>
+                <div class="text-muted text-[11px]">Total Invested</div>
+                <div id="port-invested" class="font-semibold text-sm text-white mt-0.5">₹21,90,000.00</div>
+              </div>
+              <div class="text-right">
+                <div class="text-muted text-[11px]">Current Value</div>
+                <div id="port-current" class="font-semibold text-sm text-white mt-0.5">₹22,02,500.00</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="portfolioListContainer" class="px-3 pb-4 space-y-2.5"></div>
+      </section>
+
+      <!-- TAB 4: PRO CHART STUDIO -->
+      <section id="tab-chart" class="tab-section hidden flex-1 flex flex-col bg-darkBg">
+        <div class="card-surface border-b border-theme px-2.5 py-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <select id="chartSymbolSelect" onchange="changeChartSymbol(this.value)"
+              class="bg-darkBg border border-theme rounded-lg px-2 py-1 text-xs font-bold text-white focus:outline-none focus:border-kiteBlue max-w-[135px] truncate"></select>
+            <div class="leading-tight">
+              <div id="chartLiveLtp" class="text-xs font-bold text-white">24520.00</div>
+              <div id="chartLiveChg" class="text-[10px] font-medium text-kiteGreen">+0.00%</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="toggleDrawingToolbar()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-400 text-[11px] font-bold active:scale-95 transition">✏️ Tools</button>
+            <button onclick="openIndicatorsModal()" class="px-2.5 py-1.5 rounded-lg bg-kiteBlue/20 border border-kiteBlue/50 text-kiteBlue text-[11px] font-bold flex items-center gap-1 active:scale-95 transition">
+              <span>ƒx</span>
+              <span id="activeIndCountBadge" class="px-1.5 rounded-full bg-kiteBlue text-white text-[9px]">3</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card-surface border-b border-theme px-2 py-1.5 flex items-center justify-between gap-1 text-[11px]">
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <button onclick="setChartTimeframe('1m')" id="tf-1m" class="tf-btn px-2 py-0.5 rounded text-muted font-medium">1m</button>
+            <button onclick="setChartTimeframe('5m')" id="tf-5m" class="tf-btn px-2 py-0.5 rounded bg-kiteBlue text-white font-semibold">5m</button>
+            <button onclick="setChartTimeframe('15m')" id="tf-15m" class="tf-btn px-2 py-0.5 rounded text-muted font-medium">15m</button>
+            <button onclick="setChartTimeframe('1H')" id="tf-1H" class="tf-btn px-2 py-0.5 rounded text-muted font-medium">1H</button>
+            <button onclick="setChartTimeframe('1D')" id="tf-1D" class="tf-btn px-2 py-0.5 rounded text-muted font-medium">1D</button>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="zoomChart(1)" class="w-6 h-6 rounded bg-darkBg border border-theme text-white font-bold text-xs flex items-center justify-center active:scale-95">+</button>
+            <button onclick="zoomChart(-1)" class="w-6 h-6 rounded bg-darkBg border border-theme text-white font-bold text-xs flex items-center justify-center active:scale-95">−</button>
+            <button onclick="resetChartView()" class="px-1.5 h-6 rounded bg-darkBg border border-theme text-muted text-[10px] font-semibold active:scale-95">↺</button>
+          </div>
+        </div>
+
+        <!-- Drawing Toolbar -->
+        <div id="drawingToolbar" class="hidden card-surface border-b border-theme px-2 py-1.5 space-y-1.5">
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-[11px] font-medium">
+            <button onclick="selectDrawTool('cursor')" id="tool-cursor" class="draw-tool-btn px-2 py-1 rounded-lg bg-kiteBlue text-white whitespace-nowrap">✛ Cursor</button>
+            <button onclick="selectDrawTool('trendline')" id="tool-trendline" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">╱ Trend</button>
+            <button onclick="selectDrawTool('ray')" id="tool-ray" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">↗ Ray</button>
+            <button onclick="selectDrawTool('hline')" id="tool-hline" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">─ H-Line</button>
+            <button onclick="selectDrawTool('vline')" id="tool-vline" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">│ V-Line</button>
+            <button onclick="selectDrawTool('channel')" id="tool-channel" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">⫽ Channel</button>
+            <button onclick="selectDrawTool('rect')" id="tool-rect" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">▭ Zone</button>
+            <button onclick="selectDrawTool('fib')" id="tool-fib" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">≡ Fib</button>
+            <button onclick="selectDrawTool('long')" id="tool-long" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">📈 Long</button>
+            <button onclick="selectDrawTool('short')" id="tool-short" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">📉 Short</button>
+            <button onclick="selectDrawTool('arrow')" id="tool-arrow" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">➔ Arrow</button>
+            <button onclick="selectDrawTool('brush')" id="tool-brush" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">✎ Brush</button>
+            <button onclick="selectDrawTool('measure')" id="tool-measure" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">📏 Ruler</button>
+            <button onclick="selectDrawTool('text')" id="tool-text" class="draw-tool-btn px-2 py-1 rounded-lg bg-darkBg text-muted whitespace-nowrap">T Text</button>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-theme/60">
+            <div class="flex items-center gap-1.5">
+              <button onclick="setDrawColor('#387ed1')" data-col="#387ed1" class="draw-color-btn w-4 h-4 rounded-full bg-[#387ed1] ring-2 ring-white"></button>
+              <button onclick="setDrawColor('#f59e0b')" data-col="#f59e0b" class="draw-color-btn w-4 h-4 rounded-full bg-[#f59e0b]"></button>
+              <button onclick="setDrawColor('#22c55e')" data-col="#22c55e" class="draw-color-btn w-4 h-4 rounded-full bg-[#22c55e]"></button>
+              <button onclick="setDrawColor('#ef4444')" data-col="#ef4444" class="draw-color-btn w-4 h-4 rounded-full bg-[#ef4444]"></button>
+              <button onclick="setDrawColor('#a855f7')" data-col="#a855f7" class="draw-color-btn w-4 h-4 rounded-full bg-[#a855f7]"></button>
+              <button onclick="setDrawColor('#ffffff')" data-col="#ffffff" class="draw-color-btn w-4 h-4 rounded-full bg-white"></button>
+            </div>
+            <div class="flex items-center gap-1 text-[11px]">
+              <button onclick="toggleMagnetMode()" id="magnetBtn" title="Magnet OHLC Snap" class="px-2 py-0.5 rounded-lg bg-darkBg border border-theme text-muted font-semibold">🧲</button>
+              <button onclick="toggleHideDrawings()" id="hideDrawBtn" title="Hide/Show Drawings" class="px-2 py-0.5 rounded-lg bg-darkBg border border-theme text-white font-semibold">👁</button>
+              <button onclick="undoLastDrawing()" title="Undo" class="px-2 py-0.5 rounded-lg bg-darkBg border border-theme text-white font-semibold">↩</button>
+              <button onclick="clearSymbolDrawings()" title="Clear All" class="px-2 py-0.5 rounded-lg bg-kiteRed/15 border border-kiteRed/40 text-kiteRed font-semibold">🗑</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="drawingHintBanner" class="hidden px-2.5 py-1 bg-kiteBlue/20 border-b border-kiteBlue/40 text-[10px] text-kiteBlue font-semibold flex items-center justify-between">
+          <span id="drawingHintText">Tap 1st point on chart</span>
+          <button onclick="cancelPendingDrawing()" class="text-white underline ml-2">Cancel</button>
+        </div>
+
+        <div class="px-2.5 py-1 bg-darkBg border-b border-theme text-[10px] flex flex-wrap gap-x-2 gap-y-0.5 leading-tight">
+          <span class="text-muted">O:<strong id="legO" class="text-white ml-0.5">-</strong></span>
+          <span class="text-muted">H:<strong id="legH" class="text-kiteGreen ml-0.5">-</strong></span>
+          <span class="text-muted">L:<strong id="legL" class="text-kiteLoss ml-0.5">-</strong></span>
+          <span class="text-muted">C:<strong id="legC" class="text-white ml-0.5">-</strong></span>
+          <span class="text-muted">V:<strong id="legV" class="text-amber-400 ml-0.5">-</strong></span>
+          <span id="legIndicators" class="text-kiteBlue font-medium"></span>
+        </div>
+
+        <div id="chartCanvasWrap" class="flex-1 relative w-full min-h-[360px] touch-none overflow-hidden bg-darkBg">
+          <canvas id="candlestickCanvas" class="block w-full h-full"></canvas>
+        </div>
+
+        <div class="card-surface border-t border-theme p-2 grid grid-cols-2 gap-2">
+          <button onclick="openOrderModal(activeChartSymbol, 'BUY')" class="py-2.5 rounded-xl bg-kiteBlue text-white font-bold text-xs active:scale-95 transition shadow-sm">
+            BUY <span id="chartBuyBtnSym">NIFTY 50</span>
+          </button>
+          <button onclick="openOrderModal(activeChartSymbol, 'SELL')" class="py-2.5 rounded-xl bg-kiteRed text-white font-bold text-xs active:scale-95 transition shadow-sm">
+            SELL <span id="chartSellBtnSym">NIFTY 50</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 5: FUNDS & ACCOUNT -->
+      <section id="tab-funds" class="tab-section hidden flex-1 p-3 space-y-3.5">
+        <!-- Account & Live API Bridge Card -->
+        <div class="card-surface bord
